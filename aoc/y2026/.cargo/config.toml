@@ -1,0 +1,3 @@
+[alias] # Convenience wrapper for enabling CPU-native flags. Usage: cargo run-perf --bin [bin]
+build-perf = ["build", "--profile", "max-perf", "--config", 'build.rustflags=["-C", "target-cpu=native"]']
+run-perf = ["run", "--profile", "max-perf", "--config", 'build.rustflags=["-C", "target-cpu=native"]']
