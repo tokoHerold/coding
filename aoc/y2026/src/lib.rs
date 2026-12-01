@@ -1,14 +1,52 @@
-use std::{fs, path::Path, time::Instant};
+use std::{env, fs, path::Path, time::Instant};
 
 /// Reads the contents of an input file under data/ file into a String.
-pub fn read_file(path: &str) -> String {
+fn read_file(path: &str) -> String {
     let fs_path = Path::new("data").join(path);
     fs::read_to_string(fs_path).expect("Failed to read file!")
 }
 
+/// Determines whether or not to run the first or second task, via commandline args.
+/// If no argument is passed, defaults to first task (true).
+/// Only if a 2 is passed as the first command line argument, this function becomes false.
+fn is_first_task() -> bool {
+    let first_arg = env::args().nth(1).unwrap_or("1".to_string());
+    match first_arg.as_str() {
+        "1" => println!("Running first subtask."),
+        "2" => println!("Running second subtask."),
+        _ => panic!("Unrecognized argument! Use '1' or '2' to specify the subtask"),
+    }
+    first_arg == "1"
+}
+
+/// Helper function that can be called to automatically read an input and invoke the task-specific
+/// function. 
+///
+/// # Arguments
+/// - first_task: Task-1 function-pointer. Called when no command-line argument or '1' is passed.
+/// - second_task: Task-2 function-pointer. Called, when '2' is passed as a command line argument.
+/// - first_path: Path to the first input file, relative to data/
+/// - first_path: Path to the second input file, relative to data/
+///
+/// # Note:
+/// If a function is not yet implemented, you may pass `drop`, which effectively is a no-op here.
+pub fn multiplex_task(
+    first_task: impl Fn(String),
+    second_task: impl Fn(String),
+    first_path: &str,
+    second_path: &str,
+) {
+    let _ = ScopedTimer::new("Timer");
+    if is_first_task() {
+        first_task(read_file(first_path));
+    } else {
+        second_task(read_file(second_path));
+    }
+}
+
 /// A RAII timer implementation, that starts measuring as soon as it is constructed, and writes the
 /// duration to stderr once it drops out of scope.
-pub struct ScopedTimer<'a> {
+struct ScopedTimer<'a> {
     label: &'a str,
     start: Instant,
 }

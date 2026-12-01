@@ -1,12 +1,8 @@
-
-use y2026::{ScopedTimer, read_file};
+use y2026::multiplex_task;
 
 fn main() {
-    let content = read_file("test.txt");
-    let _timer = ScopedTimer::new("Day 01");
-    let mut sum: u64 = 0;
-    for i in 0..123456789 {
-        sum += i;
-    }
-    println!("Content: {}, sum={}", content, sum);
+    multiplex_task(thing_finder, drop, "d01_1.txt", "d01_2.txt");
+}
+
+fn thing_finder(input: String) {
 }
