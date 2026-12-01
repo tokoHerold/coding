@@ -36,7 +36,7 @@ pub fn multiplex_task(
     first_path: &str,
     second_path: &str,
 ) {
-    let _ = ScopedTimer::new("Timer");
+    let _timer = ScopedTimer::new("Timer");
     if is_first_task() {
         first_task(read_file(first_path));
     } else {
@@ -45,7 +45,7 @@ pub fn multiplex_task(
 }
 
 /// A RAII timer implementation, that starts measuring as soon as it is constructed, and writes the
-/// duration to stderr once it drops out of scope.
+/// duration to stdout once it drops out of scope.
 struct ScopedTimer<'a> {
     label: &'a str,
     start: Instant,
@@ -62,6 +62,6 @@ impl<'a> ScopedTimer<'a> {
 
 impl Drop for ScopedTimer<'_> {
     fn drop(&mut self) {
-        eprintln!("[{}] Time: {:.3?}", self.label, self.start.elapsed());
+        println!("[{}] Time: {:.3?}", self.label, self.start.elapsed());
     }
 }
