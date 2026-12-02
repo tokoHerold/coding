@@ -3,9 +3,9 @@ use y2026::*;
 fn main() {
     multiplex_task(
         distance_accumulator,
-        distance_accumulator,
+        distance_maxing,
         "d02_1.txt",
-        "d02_2.txt",
+        "d02_1.txt",
     );
 }
 
@@ -41,15 +41,59 @@ fn distance_accumulator(input: &str) -> i64 {
     distance
 }
 
+fn distance_maxing(input: &str) -> i64 {
+    let mut counts = [0i64; 6];
+    for c in input.trim().chars() {
+        counts[get_idx(c)] += 1;
+    }
+    verboseln!("{:?}", counts);
+    let mut distance: i64 = 0;
+    // Add repetitions
+    for count in counts {
+        if count > 0 {
+            distance += (count - 1) * 6;
+        }
+    }
+    if counts[0] > 0 {
+        distance += 6; // edge case: start with red
+    }
+    verboseln!("Distance w/o transitions: {}", distance);
+    // Add state transitions
+    // Optimal order: r, v, b, g, y, o
+    let [mut state, mut next_state]: [i64; 2] = [0, 5];
+    'outer: while next_state > 0 {
+        dbg!(next_state);
+        while counts[next_state as usize] <= 0 {
+            next_state -= 1; // skip non-existing landmarks
+            if next_state <= 0 {
+                break 'outer;
+            }
+        }
+        distance += LANDMARK_DISTANCES[state as usize][next_state as usize];
+        verboseln!( "State transition: {} -> {}; new distance: {}", state, next_state, distance);
+        state = next_state;
+        next_state -= 1;
+    }
+    distance
+}
+
 // ----------- Test cases ---------------
 #[cfg(test)]
 mod tests {
-    use crate::distance_accumulator;
+    use crate::{distance_accumulator, distance_maxing};
 
     #[test]
     fn test_examples_first_task() {
         assert_eq!(distance_accumulator("roygbv"), 11);
         assert_eq!(distance_accumulator("vbgyor"), 30);
         assert_eq!(distance_accumulator("vvvvvv"), 35);
+    }
+
+    #[test]
+    fn test_examples_second_task() {
+        assert_eq!(distance_maxing("rybryb"), 32);
+        assert_eq!(distance_maxing("vrvbvg"), 33);
+        assert_eq!(distance_maxing("groovyyoyo"), 55);
+        assert_eq!(distance_maxing("roygbvroygbvroygbv"), 103);
     }
 }
