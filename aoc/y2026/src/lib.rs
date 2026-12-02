@@ -27,21 +27,22 @@ fn is_first_task() -> bool {
 /// - second_task: Task-2 function-pointer. Called, when '2' is passed as a command line argument.
 /// - first_path: Path to the first input file, relative to data/
 /// - first_path: Path to the second input file, relative to data/
-///
-/// # Note:
-/// If a function is not yet implemented, you may pass `drop`, which effectively is a no-op here.
 pub fn multiplex_task(
-    first_task: impl Fn(String),
-    second_task: impl Fn(String),
+    first_task: impl Fn(&str) -> i64,
+    second_task: impl Fn(&str) -> i64,
     first_path: &str,
     second_path: &str,
 ) {
-    let _timer = ScopedTimer::new("Timer");
-    if is_first_task() {
-        first_task(read_file(first_path));
+    let result = if is_first_task() {
+        let input = read_file(first_path);
+        let _timer = ScopedTimer::new("Timer");
+        first_task(input.as_str())
     } else {
-        second_task(read_file(second_path));
-    }
+        let input = read_file(second_path);
+        let _timer = ScopedTimer::new("Timer");
+        second_task(input.as_str())
+    };
+    println!("Result: {}", result);
 }
 
 /// A RAII timer implementation, that starts measuring as soon as it is constructed, and writes the
@@ -64,4 +65,22 @@ impl Drop for ScopedTimer<'_> {
     fn drop(&mut self) {
         println!("[{}] Time: {:.3?}", self.label, self.start.elapsed());
     }
+}
+
+#[macro_export]
+macro_rules! verboseln {
+    ($($arg:tt)*) => {
+        if cfg!(any(debug_assertions, feature = "verbose")) {
+            println!("(V) {}", format_args!($($arg)*));
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! verbose {
+    ($($arg:tt)*) => {
+        if cfg!(any(debug_assertions, feature = "verbose")) {
+            print!("(V) {}", format_args!($($arg)*));
+        }
+    };
 }

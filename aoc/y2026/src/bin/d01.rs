@@ -1,4 +1,4 @@
-use y2026::multiplex_task;
+use y2026::{multiplex_task, verboseln};
 
 fn main() {
     multiplex_task(
@@ -9,7 +9,7 @@ fn main() {
     );
 }
 
-fn bucket_store(input: String) -> [u8; 1000] {
+fn bucket_store(input: &str) -> [u8; 1000] {
     let mut buckets: [u8; 1000] = [0; 1000];
     for line in input.lines() {
         let value = line.parse::<usize>().unwrap();
@@ -18,7 +18,7 @@ fn bucket_store(input: String) -> [u8; 1000] {
     buckets
 }
 
-fn thing_finder(input: String) {
+fn thing_finder(input: &str) -> i64 {
     let buckets = bucket_store(input);
     // Find three highest counts by trickling down values
     let [mut highest_idx, mut second_idx, mut third_idx] = [0usize; 3];
@@ -43,13 +43,14 @@ fn thing_finder(input: String) {
         }
     }
     let product = highest_idx as u64 * second_idx as u64 * third_idx as u64;
-    println!(
+    verboseln!(
         "Found highest indices {}, {}, {}, product: {}",
         highest_idx, second_idx, third_idx, product
-    )
+    );
+    product as i64
 }
 
-fn uncommon_thing_finder(input: String) {
+fn uncommon_thing_finder(input: &str) -> i64 {
     let buckets = bucket_store(input);
     // Find three highest counts by trickling ~~down~~ up values
     let [mut lowest_idx, mut second_idx, mut third_idx] = [0usize; 3];
@@ -77,8 +78,9 @@ fn uncommon_thing_finder(input: String) {
         }
     }
     let product = lowest_idx as u64 * second_idx as u64 * third_idx as u64;
-    println!(
+    verboseln!(
         "Found lowest indices {}, {}, {}, product: {}",
         lowest_idx, second_idx, third_idx, product
-    )
+    );
+    product as i64
 }
