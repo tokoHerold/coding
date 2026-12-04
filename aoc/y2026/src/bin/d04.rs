@@ -3,21 +3,19 @@ use y2026::{multiplex_task, verboseln};
 fn main() {
     multiplex_task(
         |input| input.lines().map(shortest_sequence).sum(),
-        shortest_sequence,
+        |input| shortest_sequence(input.lines().collect::<String>().as_str()),
         "d04_1.txt",
-        "",
+        "d04_1.txt",
     );
 }
 
 fn check_and_populate(pattern: &mut [u8], substring: &[u8]) -> bool {
-    // debug_assert!(pattern.len() == substring.len());
     for (c, o) in pattern.iter_mut().zip(substring) {
         if *c == b'?'  {
             if *o != b'?' {
                 *c = *o // forced to populate '?'
             }
         } else if *c != *o && *o != b'?' {
-            // verboseln!("Failed: {:?} != {:?}", char::from_u32(*c as u32), char::from_u32(*o as u32));
             return false;
         }
     }
@@ -78,6 +76,9 @@ mod test {
         assert_eq!(shortest_sequence("g"), 1);
         assert_eq!(shortest_sequence("g?"), 1);
         assert_eq!(shortest_sequence("b???r??o"), 5);
-
+    }
+    #[test]
+    fn test_2() {
+        assert_eq!(shortest_sequence("rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"), 16);
     }
 }
