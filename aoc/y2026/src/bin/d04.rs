@@ -2,7 +2,7 @@ use y2026::{multiplex_task, verboseln};
 
 fn main() {
     multiplex_task(
-        |input| input.lines().map(shortest_sequence).sum(),
+        |input| input.lines().map(shortest_sequence).sum::<i64>(),
         |input| shortest_sequence(input.lines().collect::<String>().as_str()),
         "d04_1.txt",
         "d04_1.txt",

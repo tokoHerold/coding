@@ -1,6 +1,12 @@
-use y2026::multiplex_task;
+use y2026::{multiplex_task, verboseln};
 
-fn main() {multiplex_task(read_the_fine_manuals, read_the_fine_manuals, "d06_1.txt", "d06_1.txt");}
+fn main() {
+    multiplex_task(
+        read_the_fine_manuals,
+        |i| format!("{:?}", affine(i, 2026, [[30, 47], [59, 29], [35, 56]])),
+        "d06_1.txt", "d06_1.txt"
+        );
+}
 
 #[derive(Default, Clone, Debug)]
 struct Light {
@@ -73,6 +79,11 @@ impl std::fmt::Debug for Lights {
 }
 
 fn read_the_fine_manuals(input: &str) -> i64 {
+    let grid =populate_grid(input);
+    grid[grid.len() / 2] as i64
+}
+
+fn populate_grid(input: &str) -> Vec<u32> {
     let mut lights = Lights::new(input.lines().count());
     for line in input.lines() {
         let mut split = line.trim().split('-');
@@ -91,12 +102,11 @@ fn read_the_fine_manuals(input: &str) -> i64 {
     let mut grid = vec![u32::MAX;lights.len()];
     for id in borders {
         if backtrack(id, 0, grid_size, &mut grid, &mut lights) {
-            return grid[grid.len() / 2] as i64;
+            return grid;
         }
     }
-
     panic!("Did not find any solution!")
-        // Two constraints: corner - three constraints: border
+
 }
 
 fn backtrack(id: u32, idx: usize, size: usize, grid: &mut Vec<u32>, lights: &mut Lights) -> bool {
@@ -136,14 +146,97 @@ fn backtrack(id: u32, idx: usize, size: usize, grid: &mut Vec<u32>, lights: &mut
     false
 }
 
+fn centroid(points: [[usize;2];3]) -> [f64;2] {
+    let mut centroid = [0f64;2];
+    for point in points {
+        centroid[0] += point[0] as f64;
+        centroid[1] += point[1] as f64;
+    }
+    centroid[0] /= 3.0;
+    centroid[1] /= 3.0;
+    centroid
+}
+
+
+fn print_grid(grid: &Vec<u32>, size: usize) -> String {
+    let mut res = String::new();
+    let mut idx = 0;
+    for _ in 0..size {
+        for _ in 0..size {
+            res += &format!("{} ", grid[idx]);
+            idx += 1;
+        }
+        res += "\n";
+    }
+    res
+}
+
+fn affine(input: &str, target_id: u32, points_q: [[usize;2];3]) -> [i64;2] {
+    let grid = populate_grid(input);
+    let size = f64::sqrt(grid.len() as f64) as usize;
+    verboseln!("\n{}", print_grid(&grid, size));
+    let mut points_p = [[0usize;2];3]; // Convention: x,y
+    let mut target = [0i64;2];
+    for (idx, id) in grid.iter().enumerate() {
+        match *id {
+            1 => points_p[0] = [idx % size, idx / size],
+            2 => points_p[1] = [idx % size, idx / size],
+            3 => points_p[2] = [idx % size, idx / size],
+            x if x == target_id => target = [(idx % size) as i64, (idx / size) as i64],
+            _ => {},
+        }
+    }
+    verboseln!("Index of id {}: {:?}", target_id, target);
+    let centroid_p = centroid(points_p);
+    let centroid_q = centroid(points_q);
+    let center = |centroid: [f64;2], points: &[[usize;2]]| -> [[f64;2];3] {
+        let mut result = [[0f64;2];3];
+        for (i, point) in points.iter().enumerate() {
+            result[i][0] = point[0] as f64 - centroid[0];
+            result[i][1] = point[1] as f64 - centroid[1];
+        }
+        result
+
+    };
+    let center_p = center(centroid_p, &points_p);
+    let center_q = center(centroid_q, &points_q);
+
+    // Calculate rotation
+    let c = center_p.iter().zip(center_q).map(|(p, q)| p[0] * q[0] + p[1] * q[1]).sum::<f64>(); // dot
+    let s = center_p.iter().zip(center_q).map(|(p, q)| p[0] * q[1] - p[1] * q[0]).sum::<f64>(); // cross
+    let norm = f64::sqrt(c * c + s * s);
+    let cos_theta = c / norm;
+    let sin_theta = s / norm;
+    let tx = f64::round(centroid_q[0] - (cos_theta * centroid_p[0] - sin_theta * centroid_p[1]));
+    let ty = f64::round(centroid_q[1] - (cos_theta * centroid_p[0] + sin_theta * centroid_p[1]));
+    verboseln!("Rotation: | {}   {} |", cos_theta, -sin_theta);
+    verboseln!("          | {}   {} |", sin_theta, cos_theta);
+    verboseln!("Translation: [{}, {}]", tx, ty);
+    // Apply affine transformation
+    verboseln!(
+    "p0={:?}, q0={:?}, C={}, S={}, c={}, s={}, tx={}, predicted_x={}",
+    points_p[0], points_q[0], c, s, cos_theta, sin_theta, tx,
+    points_p[0][0] as f64 * cos_theta - points_p[0][1] as f64 * sin_theta + tx
+);
+    debug_assert_eq!(f64::round([0][0] as f64 * cos_theta - points_p[0][1] as f64 * sin_theta + tx) as i64, points_q[0][0] as i64);
+    debug_assert_eq!(f64::round([0][0] as f64 * sin_theta + points_p[0][1] as f64 * cos_theta + ty) as i64, points_q[0][1] as i64);
+    todo!()
+    // [target[0] * cos_theta - target[1] * sin_theta + tx, target[0] * sin_theta + target[1] * cos_theta + ty]
+}
+
 // ------ Test Cases ------
 #[cfg(test)]
 mod test {
-    use crate::read_the_fine_manuals;
+    use crate::{affine, read_the_fine_manuals};
 
     const SAMPLE_INPUT: &str = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3";
     #[test]
     fn test_grid() {
         assert_eq!(read_the_fine_manuals(SAMPLE_INPUT), 6);
+    }
+
+    #[test]
+    fn test_umeyama() {
+        assert_eq!(affine(SAMPLE_INPUT, 7, [[20, 11], [22, 10], [20, 12]]), [22, 12]);
     }
 }
